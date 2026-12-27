@@ -1,0 +1,29 @@
+[package]
+name = "tvpsc"
+version = "0.1.0"
+edition = "2021"
+description = "TVPaint and CLIP STUDIO PAINT raster project conversion"
+license = "MIT OR Apache-2.0"
+
+[lib]
+name = "tvpsc"
+path = "src/lib.rs"
+
+[[bin]]
+name = "tvpsc"
+path = "src/main.rs"
+
+[dependencies]
+csp-format = "0.2.1"
+flate2 = "1"
+serde_json = "1"
+base64 = "0.22"
+
+[target.'cfg(any(target_os = "macos", target_os = "linux"))'.dependencies]
+rustix = { version = "1", features = ["fs"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+url = "2"
+nsh-core = { version = "=0.11.1", default-features = false }
+nsh-base = { version = "=0.11.1", default-features = false }
+nsh-platform-macos = { version = "=0.11.1", default-features = false }

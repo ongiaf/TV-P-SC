@@ -1,0 +1,10 @@
+{
+  "name": "TV[P]SC",
+  "id": "app.tvpsc.desktop",
+  "rust": ".",
+  "root": "App",
+  "icon": "icons/tvpsc.png",
+  "version": "0.1.0",
+  "build": 13,
+  "nsh": "=0.11.1"
+}

@@ -1,0 +1,17 @@
+# Private project samples and exports
+/reference/
+/converted/
+/output/
+*.tvpp
+*.clip
+*.ptxfer
+*.transfer.json
+*.icc
+
+# Rust, Nix and local application bundles
+/target/
+/result
+/result-*
+/Contents/
+*.app/
+.DS_Store
