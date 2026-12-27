@@ -25,6 +25,9 @@ Linux and Windows builds provide only the CLI.
 
 ## Automated builds
 
+Pushing a tag publishes a [GitHub Release](https://github.com/ongiaf/TV-P-SC/releases/latest) after all three builds and tests pass.
+Each release includes the macOS app, Windows and Linux command-line tools, and `SHA256SUMS`.
+
 [GitHub Actions](https://github.com/ongiaf/TV-P-SC/actions/workflows/ci.yml) builds and tests every push and pull request.
 Select a successful run and download its artifacts within 14 days:
 
