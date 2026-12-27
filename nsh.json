@@ -4,7 +4,7 @@
   "rust": ".",
   "root": "App",
   "icon": "icons/tvpsc.png",
-  "version": "0.1.0",
-  "build": 13,
+  "version": "0.1.1",
+  "build": 14,
   "nsh": "=0.11.1"
 }

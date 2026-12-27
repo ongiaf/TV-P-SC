@@ -5,7 +5,7 @@ use tvpsc::{format_inspect, inspect_file, preflight, save_part_with_mode, ClipMo
 fn usage() -> &'static str {
     "TV[P]SC
 Usage:
-  tvpsc gui [project | report.transfer.json]  (macOS)
+  tvpsc gui [project | report.transfer.json]
   tvpsc tvp-to-csp <input.tvpp> <new.clip> [--part N | --all] [--compat]
   tvpsc csp-to-tvp <input.clip> <new.tvpp> [--part N | --all]
   tvpsc preflight <input>
@@ -97,7 +97,7 @@ fn run(args: &[String]) -> Result<(), String> {
 
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().collect();
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux", windows))]
     if matches!(args.get(1).map(String::as_str), None | Some("gui")) {
         return tvpsc::gui::run_gui();
     }

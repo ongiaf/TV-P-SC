@@ -22,12 +22,12 @@ use std::fmt;
 use std::fs;
 use std::path::Path;
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "linux", windows))]
 pub mod gui;
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "linux", windows))]
 pub use gui::App;
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "linux", windows))]
 #[nsh_core::prelude::native_module("tvpsc/native")]
 fn native(registry: &mut nsh_core::prelude::Registry) {
     registry.register::<App>();

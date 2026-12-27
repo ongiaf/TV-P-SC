@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=TV[P]SC
+Comment=Convert TVPaint and CLIP STUDIO PAINT projects
+Exec=tvpsc gui %f
+Icon=app.tvpsc.desktop
+StartupWMClass=app.tvpsc.desktop
+Terminal=false
+Categories=Graphics;2DGraphics;

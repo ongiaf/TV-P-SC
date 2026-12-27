@@ -18,14 +18,21 @@
           version = app.version;
           src = pkgs.lib.fileset.toSource {
             root = ./.;
-            fileset = pkgs.lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./src ./nsh.json ./icons ];
+            fileset = pkgs.lib.fileset.unions [
+              ./Cargo.toml ./Cargo.lock ./build.rs ./src ./nsh.json ./icons ./app.tvpsc.desktop
+            ];
           };
           cargoLock.lockFile = ./Cargo.lock;
+          nativeBuildInputs = pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [
+            pkgs.pkg-config pkgs.wrapGAppsHook4
+          ];
+          buildInputs = pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [ pkgs.gtk4 ];
           # Keep csp-format's bundled SQLite with serialization support.
           preBuild = ''
             export LIBSQLITE3_SYS_USE_PKG_CONFIG=0
           '';
           postInstall = pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
+            install -Dm644 app.tvpsc.desktop "$out/share/applications/${app.id}.desktop"
             install -Dm644 icons/tvpsc.svg "$out/share/icons/hicolor/scalable/apps/${app.id}.svg"
             install -Dm644 icons/tvpsc.png "$out/share/icons/hicolor/1024x1024/apps/${app.id}.png"
           '';

@@ -18,7 +18,7 @@ jobs:
       matrix:
         include:
           - platform: macos-arm64
-            runner: macos-15
+            runner: macos-26
           - platform: windows-x64
             runner: windows-2025
           - platform: linux-x64
@@ -47,6 +47,13 @@ jobs:
         if: runner.os != 'macOS'
         run: rustup update stable --no-self-update
 
+      - name: Install GTK and virtual display
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-4-dev xvfb xauth xdotool desktop-file-utils fonts-noto-cjk
+          desktop-file-validate app.tvpsc.desktop
+
       - name: Check formatting
         if: runner.os == 'Linux'
         run: |
@@ -57,25 +64,60 @@ jobs:
         if: runner.os != 'macOS'
         run: cargo +stable test --locked --all-targets
 
-      - name: Build the release CLI
-        if: runner.os != 'macOS'
-        run: cargo +stable build --release --locked --bin tvpsc
-
-      - name: Package the Linux CLI
+      - name: Build and launch the GTK app
         if: runner.os == 'Linux'
         run: |
+          cargo +stable build --release --locked --bin tvpsc
           ./target/release/tvpsc --help
-          mkdir dist
+          xvfb-run -a bash -ec '
+            ./target/release/tvpsc &
+            pid=$!
+            trap "kill $pid" EXIT
+            timeout 30 xdotool search --sync --onlyvisible --pid "$pid" --name "TV\\[P\\]SC"
+          '
+
+      - name: Package the Linux desktop app
+        if: runner.os == 'Linux'
+        run: |
+          install -Dm755 target/release/tvpsc pkg/usr/bin/tvpsc
+          install -Dm644 app.tvpsc.desktop pkg/usr/share/applications/app.tvpsc.desktop.desktop
+          install -Dm644 icons/tvpsc.svg pkg/usr/share/icons/hicolor/scalable/apps/app.tvpsc.desktop.svg
+          mkdir -p dist pkg/DEBIAN
+          version=$(jq -r .version nsh.json)
+          cat > pkg/DEBIAN/control <<EOF
+          Package: tvpsc
+          Version: $version
+          Architecture: amd64
+          Maintainer: TV[P]SC <ongiaf@users.noreply.github.com>
+          Depends: libgtk-4-1 (>= 4.14), libc6 (>= 2.39)
+          Recommends: fonts-noto-cjk
+          Description: TVPaint and CLIP STUDIO PAINT project converter
+          EOF
+          dpkg-deb --root-owner-group --build pkg dist/tvpsc-linux-x64.deb
           tar -czf dist/tvpsc-linux-x64.tar.gz -C target/release tvpsc
 
-      - name: Package the Windows CLI
+      - name: Build, launch and package the Windows app
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
+          cargo +stable build --locked --release --bins --features windows-launcher
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./target/release/tvpsc.exe --help
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $app = Start-Process ./target/release/tvpsc-gui.exe -PassThru
+          try {
+            if (-not $app.WaitForInputIdle(30000)) { throw 'GUI startup timed out' }
+            $deadline = (Get-Date).AddSeconds(30)
+            while (!$app.HasExited -and $app.MainWindowTitle -ne 'TV[P]SC' -and (Get-Date) -lt $deadline) {
+              Start-Sleep -Milliseconds 250
+              $app.Refresh()
+            }
+            if ($app.HasExited -or $app.MainWindowTitle -ne 'TV[P]SC') { throw 'No TV[P]SC window' }
+          } finally {
+            if (!$app.HasExited) { $app.Kill(); $app.WaitForExit() }
+          }
           New-Item -ItemType Directory -Path dist
-          Copy-Item target/release/tvpsc.exe dist/
+          Copy-Item target/release/tvpsc*.exe dist/
 
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
@@ -103,7 +145,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          files=(tvpsc-macos-arm64.zip tvpsc.exe tvpsc-linux-x64.tar.gz)
+          files=(tvpsc-macos-arm64.zip tvpsc-gui.exe tvpsc.exe tvpsc-linux-x64.deb tvpsc-linux-x64.tar.gz)
           sha256sum "${files[@]}" > SHA256SUMS
           gh release create "$GITHUB_REF_NAME" "${files[@]}" SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \

@@ -405,7 +405,7 @@ pub(super) fn report_view(ui: Screen, report: Arc<Report>) -> impl IntoElement {
                     .child(caption(description.join("   ·   "))),
             )
             .child(action(
-                "在 Finder 中显示",
+                "在文件夹中显示",
                 false,
                 move || ui.busy.get(),
                 move || ui.reveal(path.clone()),

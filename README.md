@@ -10,30 +10,35 @@ nix build .
 open "result/Applications/TV[P]SC.app"
 ```
 
-On macOS, double-click **TV[P]SC.app** in `result/Applications`.
-Drag one `.tvpp`, `.clip` or `.ptxfer` file from Finder into the import window, or click **选择工程**.
+Download the desktop app from [GitHub Releases](https://github.com/ongiaf/TV-P-SC/releases/latest).
+
+- macOS (Apple Silicon): unzip `tvpsc-macos-arm64.zip` and open **TV[P]SC.app**.
+- Windows (x64): double-click `tvpsc-gui.exe`. Use `tvpsc.exe` for the command line.
+- Linux (Ubuntu 24.04 x64): run `sudo apt install ./tvpsc-linux-x64.deb` and launch **TV[P]SC** from the application menu.
+  The standalone Linux binary also requires GTK 4.14 or later.
+
+Drag one `.tvpp`, `.clip` or `.ptxfer` file into the import window, or click **选择工程**.
 Read **转换前检查**, then select a clip or timeline.
 Enter a filename or use the suggested name. Choose **选择保存文件夹** and confirm the folder.
 The output appears only after the app writes and checks the complete file. Existing files, including empty files, are never replaced.
 If CSP rejects a CLIP, choose **切换为兼容模式**. This keeps layers and exposures but saves camera keys and markers only in the report.
 The progress bar tracks import, layer writing, readback, verification and saving.
 After conversion, inspect the report in the window. **打开日志** loads an existing `.transfer.json`.
-Use `tvpsc gui <path>` to open a project or a report on macOS.
+Use `tvpsc gui <path>` to open a project or report on any supported desktop.
 The Rust library and command-line tool are both named `tvpsc`.
 The app detects the input format and never overwrites existing files.
-Linux and Windows builds provide only the CLI.
 
 ## Automated builds
 
 Pushing a tag publishes a [GitHub Release](https://github.com/ongiaf/TV-P-SC/releases/latest) after all three builds and tests pass.
-Each release includes the macOS app, Windows and Linux command-line tools, and `SHA256SUMS`.
+Each release includes desktop apps, command-line tools and `SHA256SUMS`.
 
 [GitHub Actions](https://github.com/ongiaf/TV-P-SC/actions/workflows/ci.yml) builds and tests every push and pull request.
 Select a successful run and download its artifacts within 14 days:
 
 - `tvpsc-macos-arm64`: Apple Silicon app and bundled CLI.
-- `tvpsc-windows-x64`: `tvpsc.exe`.
-- `tvpsc-linux-x64`: `tvpsc` in a tar archive.
+- `tvpsc-windows-x64`: `tvpsc-gui.exe` and `tvpsc.exe`.
+- `tvpsc-linux-x64`: Debian package and a tar archive containing `tvpsc`.
 
 ## Command line
 

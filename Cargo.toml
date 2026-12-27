@@ -1,9 +1,11 @@
 [package]
 name = "tvpsc"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "TVPaint and CLIP STUDIO PAINT raster project conversion"
 license = "MIT OR Apache-2.0"
+
+default-run = "tvpsc"
 
 [lib]
 name = "tvpsc"
@@ -22,8 +24,28 @@ base64 = "0.22"
 [target.'cfg(any(target_os = "macos", target_os = "linux"))'.dependencies]
 rustix = { version = "1", features = ["fs"] }
 
-[target.'cfg(target_os = "macos")'.dependencies]
+[target.'cfg(any(target_os = "macos", target_os = "linux", windows))'.dependencies]
 url = "2"
 nsh-core = { version = "=0.11.1", default-features = false }
 nsh-base = { version = "=0.11.1", default-features = false }
+
+[target.'cfg(target_os = "macos")'.dependencies]
 nsh-platform-macos = { version = "=0.11.1", default-features = false }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+nsh-platform-linux = { version = "=0.11.1", default-features = false }
+
+[target.'cfg(windows)'.dependencies]
+nsh-platform-windows = { version = "=0.11.1", default-features = false }
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1.34"
+
+[features]
+# Build a console-free launcher alongside the CLI on Windows.
+windows-launcher = []
+
+[[bin]]
+name = "tvpsc-gui"
+path = "src/windows.rs"
+required-features = ["windows-launcher"]

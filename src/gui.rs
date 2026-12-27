@@ -5,7 +5,12 @@ use crate::{
 };
 use nsh_base::{button, input, progress, theme};
 use nsh_core::{element::ImageSrc, prelude::*};
+#[cfg(target_os = "linux")]
+use nsh_platform_linux as platform;
+#[cfg(target_os = "macos")]
 use nsh_platform_macos as platform;
+#[cfg(windows)]
+use nsh_platform_windows as platform;
 use serde_json::Value;
 use std::{
     fs,
@@ -22,14 +27,17 @@ const SUBTLE: AdaptiveColor = AdaptiveColor::rgb(0xf0effb, 0x302b48);
 const GOOD: AdaptiveColor = AdaptiveColor::rgb(0x166c52, 0x7ee1ba);
 
 pub fn run_gui() -> ExitCode {
-    platform::run_app(
+    let code = platform::run_app(
         platform::AppSource::Rust(platform::Root::of::<App>()),
         platform::AppOptions {
             title: "TV[P]SC".into(),
             app_id: "app.tvpsc.desktop".into(),
             ..Default::default()
         },
-    )
+    );
+    #[cfg(target_os = "linux")]
+    let code = ExitCode::from(code.get());
+    code
 }
 
 #[derive(Clone, PartialEq)]
@@ -54,14 +62,14 @@ fn project_filter() -> FileFilter {
 
 fn dropped_project(event: &FileDropEvent) -> Result<PathBuf, &'static str> {
     if !event.links.is_empty() || !event.files.is_empty() || event.uris.is_empty() {
-        return Err("请从 Finder 拖入本地工程文件。");
+        return Err("请拖入本地工程文件。");
     }
     let [uri] = event.uris.as_slice() else {
         return Err("一次只能打开一个工程，请只拖入一个文件。");
     };
     let path = url::Url::parse(uri)
         .ok()
-        .filter(|url| url.scheme() == "file")
+        .filter(|url| url.scheme() == "file" && url.host_str().is_none())
         .and_then(|url| url.to_file_path().ok())
         .ok_or("无法识别本地文件路径。")?;
     if !project_filter().matches(&path) {
@@ -514,7 +522,7 @@ fn output_filename(
     } else {
         custom.to_owned()
     };
-    if stem.contains(['/', ':', '\0']) || stem.starts_with('.') || stem.is_empty() {
+    if stem.contains(['/', '\\', ':', '\0']) || stem.starts_with('.') || stem.is_empty() {
         return Err("请输入文件名，不要包含路径或以点开头。".into());
     }
     if !Path::new(&stem)
@@ -669,7 +677,7 @@ fn workspace(ui: Screen) -> AnyElement {
             .child(
                 row()
                     .child(action(
-                        "在 Finder 中显示",
+                        "在文件夹中显示",
                         true,
                         || false,
                         move || ui.reveal(path.clone()),
@@ -819,20 +827,19 @@ mod tests {
     #[test]
     fn finder_decodes_local_names_once_and_rejects_ambiguous_drops() {
         let mut event = FileDropEvent::default();
+        let base = if cfg!(windows) { "C:/tmp" } else { "/tmp" };
+        let path = Path::new(base).join("动画 %20#.CLIP");
+        let second = Path::new(base).join("second.tvpp");
         event
             .uris
-            .push("file:///tmp/%E5%8A%A8%E7%94%BB%20%2520%23.CLIP".into());
-        assert_eq!(
-            dropped_project(&event).unwrap(),
-            Path::new("/tmp/动画 %20#.CLIP")
-        );
-        event.uris.push("file:///tmp/second.tvpp".into());
+            .push(url::Url::from_file_path(&path).unwrap().into());
+        assert_eq!(dropped_project(&event).unwrap(), path);
+        event
+            .uris
+            .push(url::Url::from_file_path(&second).unwrap().into());
         assert!(dropped_project(&event).is_err());
         event.uris.remove(0);
-        assert_eq!(
-            dropped_project(&event).unwrap(),
-            Path::new("/tmp/second.tvpp")
-        );
+        assert_eq!(dropped_project(&event).unwrap(), second);
         for uri in [
             "https://example.com/remote.clip",
             "file://remote/tmp/a.clip",
