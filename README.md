@@ -2,6 +2,9 @@
 
 Convert layered animation projects between TVPaint 11 `.tvpp` and CLIP STUDIO PAINT `.clip`.
 
+**Tested with:** TVPaint Animation 11 Professional (TVP 11 Pro) and CLIP STUDIO PAINT EX 3.0 (CSP EX 3.0).
+Other versions may behave differently.
+
 ```sh
 nix build .
 open "result/Applications/TV[P]SC.app"
