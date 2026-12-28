@@ -13,7 +13,8 @@ open "result/Applications/TV[P]SC.app"
 Download the desktop app from [GitHub Releases](https://github.com/ongiaf/TV-P-SC/releases/latest).
 
 - macOS (Apple Silicon): unzip `tvpsc-macos-arm64.zip` and open **TV[P]SC.app**.
-- Windows (x64): double-click `tvpsc-gui.exe`. Use `tvpsc.exe` for the command line.
+- Windows (x64): double-click `tvpsc-gui.exe` or use `tvpsc.exe` for the command line.
+  Each runs independently without installing the Visual C++ Redistributable.
 - Linux (Ubuntu 24.04 x64): run `sudo apt install ./tvpsc-linux-x64.deb` and launch **TV[P]SC** from the application menu.
   The standalone Linux binary also requires GTK 4.14 or later.
 

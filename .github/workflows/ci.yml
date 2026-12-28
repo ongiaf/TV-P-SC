@@ -21,8 +21,10 @@ jobs:
             runner: macos-15
           - platform: windows-x64
             runner: windows-2025
+            target: x86_64-pc-windows-msvc
           - platform: linux-x64
             runner: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -62,7 +64,7 @@ jobs:
 
       - name: Test the library and CLI
         if: runner.os != 'macOS'
-        run: cargo +stable test --locked --all-targets
+        run: cargo +stable test --locked --all-targets --target ${{ matrix.target }}
 
       - name: Build and launch the GTK app
         if: runner.os == 'Linux'
@@ -100,11 +102,24 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          cargo +stable build --locked --release --bins --features windows-launcher
+          $target = '${{ matrix.target }}'
+          cargo +stable build --locked --release --target $target --bins --features windows-launcher
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          ./target/release/tvpsc.exe --help
+          $bin = "target/$target/release"
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $dumpbin = & $vswhere -latest -products '*' -find 'VC\Tools\MSVC\*\bin\Hostx64\x64\dumpbin.exe' | Select-Object -First 1
+          if (!$dumpbin) { throw 'Missing MSVC dumpbin' }
+          foreach ($exe in 'tvpsc.exe', 'tvpsc-gui.exe') {
+            $imports = & $dumpbin /nologo /dependents "$bin/$exe"
+            if ($LASTEXITCODE -ne 0) { throw "Cannot inspect $exe" }
+            $imports | Write-Output
+            if ($imports -match '^\s*(vcruntime|msvcp\d|msvcr\d|concrt|vcomp|ucrtbase|api-ms-win-crt-).*\.dll\s*$') {
+              throw "$exe imports a dynamic C/C++ runtime"
+            }
+          }
+          & "$bin/tvpsc.exe" --help
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $app = Start-Process ./target/release/tvpsc-gui.exe -PassThru
+          $app = Start-Process "$bin/tvpsc-gui.exe" -PassThru
           try {
             if (-not $app.WaitForInputIdle(30000)) { throw 'GUI startup timed out' }
             $deadline = (Get-Date).AddSeconds(30)
@@ -117,7 +132,7 @@ jobs:
             if (!$app.HasExited) { $app.Kill(); $app.WaitForExit() }
           }
           New-Item -ItemType Directory -Path dist
-          Copy-Item target/release/tvpsc*.exe dist/
+          Copy-Item "$bin/tvpsc.exe", "$bin/tvpsc-gui.exe" dist/
 
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
